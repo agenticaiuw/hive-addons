@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Media Trim Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#11100e;--surface:#191714;--surface-2:#221f1b;--line:#2b2722;--line-strong:#3f3932;--fg:#f4efe4;--muted:#aaa193;--faint:#7c7468;--honey:#ebb852;--honey-surface:rgb(235 184 82/.13);--ink:#1d1404;--radius:14px;--sans:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}body{max-width:1080px;margin:0 auto;padding:20px;background:var(--bg);color:var(--fg);font:14.5px/1.55 var(--sans)}
+h1{margin:0 0 4px;font-size:21px;text-wrap:balance}h3{margin:0 0 10px;font-size:14.5px;text-wrap:balance}small{color:var(--muted);text-wrap:balance}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.hive-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.hive-card,.hive-clip{padding:14px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+.hive-tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);font:500 11.5px var(--mono)}
+button{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:0 13px;border-radius:999px;border:1px solid var(--line-strong);background:none;color:var(--muted);font:550 13px var(--sans);cursor:pointer;white-space:nowrap}
+button:hover{color:var(--fg);background:var(--surface-2)}button.primary{border-color:transparent;background:var(--honey);color:var(--ink);font-weight:650}button.primary:hover{background:#f2c76c}
+button[aria-pressed="true"]{border-color:var(--honey);background:var(--honey-surface);color:var(--honey)}
+#stage{display:grid;place-items:center;margin-bottom:12px;padding:0;overflow:hidden;background:#000}
+#frame{width:min(100%,calc(54vh * var(--ratio,1.7778)));aspect-ratio:var(--ratio,1.7778);overflow:hidden;display:grid;place-items:center}
+#vplayer{display:block;width:100%;height:100%;object-fit:cover;border-radius:0}#aplayer-wrap{width:100%;padding:28px 24px;text-align:center;background:var(--surface)}#aplayer{width:min(560px,100%);margin-top:12px}
+#empty{padding:36px 20px;text-align:center;margin-bottom:12px}#empty p{color:var(--muted);max-width:48ch;margin:0 auto 14px;text-wrap:balance}
+#timeline{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.hive-clip{flex:1 1 220px;min-width:0;display:flex;flex-direction:column;gap:8px;cursor:grab}.hive-clip[aria-selected="true"]{border-color:var(--honey)}.hive-clip.dragging{opacity:.4}
+.grip{flex-wrap:nowrap;justify-content:space-between;touch-action:none;user-select:none}.grip b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hive-clip button{min-height:28px;padding:0 10px;font-size:12px}
+.hive-trim{position:relative;height:22px}.hive-trim input{position:absolute;inset:0;pointer-events:none;-webkit-appearance:none;appearance:none;width:100%;height:22px;margin:0;background:none;cursor:pointer}
+.hive-trim::before{content:"";position:absolute;inset:9px 0;border-radius:2px;background:linear-gradient(90deg,var(--line-strong) var(--from,0%),var(--honey) var(--from,0%) var(--to,100%),var(--line-strong) var(--to,100%))}
+.hive-trim input::-webkit-slider-runnable-track{background:none}.hive-trim input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:10px;height:20px;margin-top:-8px;border-radius:4px;background:var(--honey);cursor:ew-resize}
+#panel{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.dial{display:grid;grid-template-columns:86px 1fr 48px;align-items:center;gap:10px;margin-top:8px;color:var(--muted);font-size:13px;cursor:pointer}.dial output{text-align:right;font-family:var(--mono);font-size:12px}
+input[type=range]:not(.trim-edge){width:100%;accent-color:var(--honey);cursor:pointer}
+</style>
+<header>
+  <div><h1 id="title">Media Trim Studio</h1><small id="total"></small></div>
+  <div class="hive-row">
+    <button type="button" id="pick-files">+ Add local media</button><input id="file-in" type="file" accept="video/*,audio/*" multiple hidden>
+    <button type="button" id="result" hidden>Play result</button>
+    <button type="button" id="export-btn" class="primary" hidden>Render Export</button>
+  </div>
+</header>
+<section id="empty" class="hive-card" hidden>
+  <p>Open a video or audio file with your Hive agent, or pick local files here to trim, split, reorder, and adjust transitions.</p>
+  <button type="button" class="primary" onclick="document.getElementById('file-in').click()">Choose Video or Audio</button>
+</section>
+<section id="stage" class="hive-card" hidden>
+  <div id="frame" hidden><video id="vplayer" controls playsinline></video></div>
+  <div id="aplayer-wrap" hidden><b id="audio-name"></b><br><audio id="aplayer" controls></audio></div>
+</section>
+<section id="timeline"></section>
+<section id="panel">
+  <div class="hive-card"><h3>Crop &amp; Audio</h3><div id="crop" class="hive-row"></div><div id="audio-dials"></div></div>
+  <div class="hive-card"><h3>Transition &amp; Speed</h3><div id="style" class="hive-row"></div><div id="between"></div></div>
+  <div class="hive-card"><h3>Look</h3><div id="look"></div></div>
+</section>
+<script>
+const hive = window.hive || { state: {}, setState(){}, action(){} };
+const s = hive.state || {}, $ = q => document.querySelector(q), esc = t => String(t ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const CROPS = ['original', '16:9', '9:16', '1:1', '4:5'], STYLES = { none: 'Cut', fade: 'Fade', wipeleft: 'Wipe', slideleft: 'Slide' };
+const LOOK = { brightness: 'Brightness', contrast: 'Contrast', saturation: 'Saturation' };
+s.clips ||= []; s.clips.forEach((c, i) => { c.id ||= 'c' + (i + 1); c.start ||= 0; c.duration ||= c.end || 1; c.end ||= c.duration; c.volume ??= 100; c.speed ??= 1; });
+s.crop ||= 'original'; s.transition = { style: 'fade', duration: 0.5, ...s.transition }; s.effects = { brightness: 0, contrast: 0, saturation: 0, ...s.effects }; s.fade = { in: 0, out: 0, ...s.fade };
+const timeline = $('#timeline'), vp = $('#vplayer'), ap = $('#aplayer'), clip = id => s.clips.find(c => c.id === id), secs = t => (+t).toFixed(1) + 's';
+let selected = s.clips[0]?.id, changes = new Map(), timer;
+const isAudio = c => c?.media === 'audio' || /\.(mp3|m4a|wav|aac|ogg|flac)$/i.test(c?.name || '');
+const activePlayer = () => isAudio(clip(selected)) ? ap : vp;
+
+function tweak(change, key = change.kind) {
+  hive.setState({ clips: s.clips.map(({ localUrl, ...c }) => c), crop: s.crop, transition: s.transition, effects: s.effects, fade: s.fade });
+  changes.set(key, change); clearTimeout(timer);
+  timer = setTimeout(() => { hive.action({ kind: 'edit', engine: 'ffmpeg', changes: [...changes.values()] }); changes.clear(); }, 650);
+  render();
+}
+const dial = (id, label, value, min, max, step, show) => `<label class="dial">${label}<input type="range" data-dial="${id}" min="${min}" max="${max}" step="${step}" value="${value}" style="--fill:${(value - min) / (max - min) * 100}%"><output>${show(value)}</output></label>`;
+const pills = (attr, options, on) => Object.entries(options).map(([k, lbl]) => `<button type="button" ${attr}="${k}" aria-pressed="${k === on}">${lbl === 'original' ? 'Original' : lbl}</button>`).join('');
+
+function previewStyle() {
+  const ratio = s.crop === 'original' ? 16 / 9 : s.crop.split(':').reduce((a, b) => a / b);
+  const e = s.effects;
+  $('#frame').style.setProperty('--ratio', ratio);
+  vp.style.filter = `brightness(${1 + e.brightness / 100}) contrast(${1 + e.contrast / 100}) saturate(${1 + e.saturation / 100})`;
+}
+function show(id, play) {
+  const c = clip(selected = id); if (!c) return;
+  for (const el of timeline.children) el.setAttribute('aria-selected', el.dataset.id === id);
+  const audioOnly = isAudio(c);
+  $('#frame').hidden = audioOnly; $('#aplayer-wrap').hidden = !audioOnly;
+  if (audioOnly) { vp.pause(); $('#audio-name').textContent = c.name || c.id; } else ap.pause();
+  const pl = audioOnly ? ap : vp;
+  const src = c.localUrl ? `${c.localUrl}#t=${c.start}` : (c.file ? `/api/files/${c.file}#t=${c.start}` : '');
+  if (src && pl.dataset.src !== src) { pl.dataset.src = src; pl.src = src; }
+  pl.muted = !!c.muted; pl.volume = Math.min(1, Math.max(0, (c.volume ?? 100) / 100)); pl.playbackRate = c.speed || 1;
+  if (play) pl.play().catch(() => {});
+}
+function render() {
+  const total = s.clips.reduce((n, c) => n + Math.max(0, (c.end - c.start) / (c.speed || 1)), 0);
+  $('#title').textContent = s.title || 'Media Trim Studio';
+  $('#total').textContent = s.clips.length ? `${s.clips.length} clip${s.clips.length === 1 ? '' : 's'} · ${secs(total)}` : 'Waiting for video or audio clips';
+  $('#empty').hidden = !!s.clips.length; $('#stage').hidden = !s.clips.length; $('#export-btn').hidden = !s.clips.length; $('#result').hidden = !s.preview;
+  timeline.innerHTML = s.clips.map(c => `<article class="hive-clip" data-id="${esc(c.id)}">
+    <div class="hive-row grip"><b>${esc(c.name || c.id)}</b><span class="hive-tag">${secs(c.start)} – ${secs(c.end)}</span></div>
+    <div class="hive-trim" style="--from:${c.start / c.duration * 100}%;--to:${c.end / c.duration * 100}%">${['start', 'end'].map(edge => `<input class="trim-edge" type="range" data-edge="${edge}" min="0" max="${c.duration}" step="0.1" value="${c[edge]}" aria-label="${edge} trim">`).join('')}</div>
+    <div class="hive-row"><button type="button" data-do="mute" aria-pressed="${!!c.muted}">Mute</button><button type="button" data-do="split">Split</button><button type="button" data-do="delete">Delete</button></div></article>`).join('');
+  $('#crop').innerHTML = pills('data-crop', Object.fromEntries(CROPS.map(c => [c, c])), s.crop);
+  const sel = clip(selected) || s.clips[0] || { volume: 100, speed: 1 };
+  $('#audio-dials').innerHTML = dial('volume', 'Clip Volume', sel.volume ?? 100, 0, 150, 5, v => v + '%') + dial('fadein', 'Fade In', s.fade.in, 0, 5, 0.1, secs) + dial('fadeout', 'Fade Out', s.fade.out, 0, 5, 0.1, secs);
+  $('#style').innerHTML = pills('data-style', STYLES, s.transition.style);
+  $('#between').innerHTML = dial('duration', 'Transition', s.transition.duration, 0, 2, 0.1, secs) + dial('speed', 'Clip Speed', sel.speed ?? 1, 0.5, 2, 0.1, v => (+v).toFixed(1) + 'x');
+  $('#look').innerHTML = Object.entries(LOOK).map(([k, lbl]) => dial(k, lbl, s.effects[k], -50, 50, 1, v => (v > 0 ? '+' : '') + v)).join('');
+  previewStyle(); show(clip(selected) ? selected : s.clips[0]?.id);
+}
+
+timeline.addEventListener('input', e => {
+  const c = clip(e.target.closest('.hive-clip')?.dataset.id), edge = e.target.dataset.edge, card = e.target.closest('.hive-clip');
+  if (!c || !edge) return;
+  c[edge] = +e.target.value; c[edge] = e.target.value = edge === 'start' ? Math.min(c[edge], c.end - 0.1) : Math.max(c[edge], c.start + 0.1);
+  card.querySelector('.hive-trim').style.cssText = `--from:${c.start / c.duration * 100}%;--to:${c.end / c.duration * 100}%`;
+  card.querySelector('.hive-tag').textContent = `${secs(c.start)} – ${secs(c.end)}`;
+  show(c.id); activePlayer().currentTime = c[edge];
+});
+timeline.addEventListener('change', e => { const c = clip(e.target.closest('.hive-clip')?.dataset.id); if (c && e.target.dataset.edge) tweak({ kind: 'trim', clip: c.id, start: c.start, end: c.end }, 'trim:' + c.id); });
+timeline.addEventListener('click', e => {
+  const act = e.target.dataset.do, c = clip(e.target.closest('.hive-clip')?.dataset.id); if (!act || !c) return;
+  if (act === 'mute') { c.muted = !c.muted; tweak({ kind: 'mute', clip: c.id, muted: c.muted }, 'mute:' + c.id); }
+  else if (act === 'split') {
+    const t = activePlayer().currentTime; const at = (t > c.start + 0.2 && t < c.end - 0.2) ? +t.toFixed(1) : +((c.start + c.end) / 2).toFixed(1);
+    const copy = { ...c, id: c.id + '_b' + Math.floor(Math.random() * 90 + 10), start: at }; c.end = at;
+    s.clips.splice(s.clips.indexOf(c) + 1, 0, copy); tweak({ kind: 'split', clip: c.id, at, right: copy.id }, 'split:' + c.id);
+  } else { s.clips = s.clips.filter(x => x !== c); tweak({ kind: 'delete', clip: c.id }, 'delete:' + c.id); }
+});
+timeline.addEventListener('pointerdown', e => {
+  const card = e.target.closest('.grip')?.parentElement; if (!card) return;
+  let moved = false; timeline.setPointerCapture(e.pointerId);
+  timeline.onpointermove = m => {
+    const over = document.elementFromPoint(m.clientX, m.clientY)?.closest('.hive-clip'); if (!over || over === card) return;
+    const r = over.getBoundingClientRect(); card.classList.add('dragging'); moved = true;
+    over[m.clientX < r.left + r.width / 2 ? 'before' : 'after'](card);
+  };
+  timeline.onpointerup = timeline.onpointercancel = () => {
+    timeline.onpointermove = timeline.onpointerup = timeline.onpointercancel = null; card.classList.remove('dragging');
+    if (!moved) return show(card.dataset.id, true);
+    s.clips = [...timeline.children].map(el => clip(el.dataset.id)); tweak({ kind: 'reorder', order: s.clips.map(c => c.id) });
+  };
+});
+$('#panel').addEventListener('click', e => {
+  const { crop, style } = e.target.dataset;
+  if (crop) { s.crop = crop; tweak({ kind: 'crop', ratio: crop }); }
+  if (style) { s.transition.style = style; tweak({ kind: 'transition', ...s.transition }); }
+});
+$('#panel').addEventListener('input', e => {
+  const id = e.target.dataset.dial, v = +e.target.value, out = e.target.nextElementSibling, sel = clip(selected);
+  if (!id) return;
+  if (id === 'duration') { s.transition.duration = v; out.textContent = secs(v); }
+  else if (id === 'fadein' || id === 'fadeout') { s.fade[id === 'fadein' ? 'in' : 'out'] = v; out.textContent = secs(v); }
+  else if (id === 'volume' && sel) { sel.volume = v; out.textContent = v + '%'; activePlayer().volume = Math.min(1, v / 100); }
+  else if (id === 'speed' && sel) { sel.speed = v; out.textContent = v.toFixed(1) + 'x'; activePlayer().playbackRate = v; }
+  else { s.effects[id] = v; out.textContent = (v > 0 ? '+' : '') + v; previewStyle(); }
+});
+$('#panel').addEventListener('change', e => {
+  const id = e.target.dataset.dial, sel = clip(selected); if (!id) return;
+  if (id === 'duration') tweak({ kind: 'transition', ...s.transition }, 'transition');
+  else if (id === 'fadein' || id === 'fadeout') tweak({ kind: 'fade', ...s.fade }, 'fade');
+  else if (id === 'volume' && sel) tweak({ kind: 'volume', clip: sel.id, volume: sel.volume }, 'vol:' + sel.id);
+  else if (id === 'speed' && sel) tweak({ kind: 'speed', clip: sel.id, speed: sel.speed }, 'spd:' + sel.id);
+  else tweak({ kind: 'effect', name: id, value: s.effects[id] }, 'effect:' + id);
+});
+[vp, ap].forEach(pl => { pl.ontimeupdate = () => { const c = clip(selected); if (c && pl.currentTime >= c.end) { pl.pause(); pl.currentTime = c.start; } }; });
+$('#pick-files').onclick = () => $('#file-in').click();
+$('#file-in').onchange = e => {
+  for (const f of e.target.files) {
+    const url = URL.createObjectURL(f), media = f.type.startsWith('audio/') ? 'audio' : 'video', probe = document.createElement(media);
+    probe.preload = 'metadata'; probe.src = url;
+    probe.onloadedmetadata = () => {
+      const dur = +(probe.duration || 10).toFixed(1);
+      s.clips.push({ id: 'c' + (s.clips.length + 1), name: f.name, localUrl: url, media, duration: dur, start: 0, end: dur, volume: 100, speed: 1 });
+      if (!selected) selected = s.clips[0].id;
+      render();
+    };
+  }
+};
+$('#export-btn').onclick = () => hive.action({ kind: 'export', engine: 'ffmpeg', clips: s.clips.map(({ localUrl, ...c }) => c), crop: s.crop, transition: s.transition, effects: s.effects, fade: s.fade });
+$('#result').onclick = () => { $('#frame').hidden = false; $('#aplayer-wrap').hidden = true; vp.dataset.src = vp.src = `/api/files/${s.preview}`; vp.muted = false; vp.play().catch(() => {}); };
+render();
+</script>
+</html>

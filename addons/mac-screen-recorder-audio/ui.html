@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mac Screen Recorder · System Audio</title>
+<style>
+:root{color-scheme:dark;--bg:#11100e;--surface:#191714;--surface-2:#221f1b;--line:#2b2722;--line-strong:#3f3932;--fg:#f4efe4;--muted:#aaa193;--faint:#7c7468;--honey:#ebb852;--honey-surface:rgb(235 184 82/.13);--ink:#1d1404;--good:#86c79b;--alert:#ec8a70;--radius:14px;--sans:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace}
+*{box-sizing:border-box}body{margin:0 auto;padding:20px;max-width:920px;background:var(--bg);color:var(--fg);font:14.5px/1.55 var(--sans)}
+h1{margin:0 0 6px;font-size:21px;text-wrap:balance}h3{margin:0 0 10px;font-size:14.5px;text-wrap:balance}
+p,small{color:var(--muted);text-wrap:balance}p{margin:0 0 14px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}.gap{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:12px}
+.card{padding:16px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--line)}
+.opts{display:grid;gap:8px}label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:10px;cursor:pointer}
+label.chk:hover{background:var(--surface-2)}label.chk b{display:block;font-size:13.5px}label.chk small{display:block;font-size:12px;color:var(--muted)}
+input[type=checkbox]{accent-color:var(--honey);margin-top:3px;width:16px;height:16px;cursor:pointer}
+select,input[type=number]{min-height:34px;padding:6px 10px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface-2);color:var(--fg);font:inherit;cursor:pointer}
+input[type=number]{width:92px;cursor:text}
+button{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line-strong);background:none;color:var(--fg);font:550 13.5px var(--sans);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--surface-2)}button:disabled{opacity:.45;cursor:default}
+button.primary{border-color:transparent;background:var(--honey);color:var(--ink);font-weight:650}button.primary:hover{background:#f2c76c}
+button[aria-pressed="true"]{border-color:var(--honey);background:var(--honey-surface);color:var(--honey)}
+button.rec{background:#d9483b;color:#fff;border-color:transparent;font-weight:650}button.rec:hover{background:#ea5a4d}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);font:500 11.5px var(--mono)}
+.badge.ok{background:#193124;color:var(--good)}.badge.live{background:#3a1916;color:var(--alert)}
+pre{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font:12px/1.5 var(--mono);overflow:auto;white-space:pre-wrap;word-break:break-all}
+video{width:100%;max-height:380px;border-radius:10px;background:#000;margin-top:10px}
+.rec-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.rec-item:first-child{border-top:0;padding-top:0}#msg{margin-top:8px;color:var(--honey);font-size:13px;min-height:18px}
+</style>
+<header class="row" style="margin-bottom:14px">
+  <div><h1>Mac Screen Recorder · System Audio</h1><p style="margin:0">Record any display, window, or app with native ScreenCaptureKit system audio — zero virtual audio drivers.</p></div>
+  <span id="status-badge" class="badge">Ready</span>
+</header>
+<div class="grid">
+  <section class="card">
+    <div class="row" style="margin-bottom:10px"><h3>Capture Source</h3><button type="button" id="refresh-sources">Refresh Sources</button></div>
+    <div class="opts">
+      <div class="gap" id="mode-pills"></div>
+      <select id="target" aria-label="Capture target"></select>
+      <div class="gap"><label class="gap" style="font-size:13px;color:var(--muted)">Duration (sec, 0 = manual)<input type="number" id="duration" min="0" max="3600" step="1"></label></div>
+    </div>
+  </section>
+  <section class="card">
+    <h3>Audio &amp; Video</h3>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" id="system_audio"><span><b>System Audio (macOS)</b><small>Captures app, browser, and desktop audio cleanly via ScreenCaptureKit.</small></span></label>
+      <label class="chk"><input type="checkbox" id="mic"><span><b>Microphone (macOS 15+)</b><small>Adds a separate AAC mic track alongside system audio.</small></span></label>
+      <label class="chk"><input type="checkbox" id="cursor"><span><b>Show Cursor</b><small>Include pointer movements in the recorded video.</small></span></label>
+      <div class="gap" id="fps-pills"></div>
+      <div class="gap" id="scale-pills"></div>
+      <div class="gap" id="codec-pills"></div>
+    </div>
+  </section>
+</div>
+<section class="card" style="margin-bottom:12px">
+  <div class="row">
+    <div class="gap">
+      <button type="button" id="toggle-rec" class="primary">Start Recording</button>
+      <button type="button" id="check-perm">Check Permissions</button>
+      <button type="button" id="setup-cli">Build / Install CLI</button>
+      <button type="button" id="copy-cmd">Copy Command</button>
+    </div>
+  </div>
+  <pre id="cmd"></pre>
+  <div id="msg" aria-live="polite"></div>
+</section>
+<section id="preview-card" class="card" hidden style="margin-bottom:12px">
+  <div class="row"><h3>Latest Recording</h3><button type="button" id="trim-latest">Open in Media Trim Studio</button></div>
+  <video id="player" controls playsinline></video>
+</section>
+<section id="list-card" class="card" hidden>
+  <h3>Saved Recordings</h3>
+  <div id="recordings"></div>
+</section>
+<script>
+const hive = window.hive || { state: {}, setState(){}, action(){ return Promise.resolve(); } };
+const $ = q => document.querySelector(q);
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const s = Object.assign({
+  mode: 'display', targetId: '', duration: 0, systemAudio: true, mic: false, cursor: true,
+  fps: 60, scale: 2, codec: 'h264', recording: false, sources: { displays: [], windows: [], apps: [] },
+  recordings: [], preview: '', bin: '~/.config/hive/addons/mac-screen-recorder-audio/bin/hive-record'
+}, hive.state || {});
+
+const pillSet = (el, items, val, fn) => {
+  el.innerHTML = items.map(([k, lbl]) => `<button type="button" data-k="${k}" aria-pressed="${String(k) === String(val)}">${lbl}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.onclick = () => fn(b.dataset.k));
+};
+
+function buildCmd() {
+  const parts = [s.bin || 'hive-record', 'record'];
+  if (s.mode === 'window' && s.targetId) parts.push('--window', s.targetId);
+  else if (s.mode === 'app' && s.targetId) parts.push('--app', JSON.stringify(s.targetId));
+  else if (s.mode === 'display' && s.targetId) parts.push('--display', s.targetId);
+  if (+s.duration > 0) parts.push('--duration', String(+s.duration));
+  parts.push('--fps', String(s.fps), '--scale', String(s.scale), '--codec', s.codec);
+  parts.push(s.systemAudio ? '--system-audio' : '--no-system-audio');
+  if (s.mic) parts.push('--mic');
+  if (!s.cursor) parts.push('--no-cursor');
+  parts.push('--json');
+  return parts.join(' ');
+}
+
+function save() {
+  hive.setState({
+    mode: s.mode, targetId: s.targetId, duration: +s.duration || 0, systemAudio: !!s.systemAudio,
+    mic: !!s.mic, cursor: !!s.cursor, fps: +s.fps, scale: +s.scale, codec: s.codec
+  });
+  render();
+}
+
+function note(t) { $('#msg').textContent = t; }
+function runAction(payload, text) {
+  note(text);
+  return Promise.resolve(hive.action(payload)).catch(() => note('Open inside Hive to run commands automatically, or copy the CLI command above.'));
+}
+
+function renderTargets() {
+  const sel = $('#target'), src = s.sources || {};
+  let opts = [];
+  if (s.mode === 'display') opts = (src.displays || []).map(d => [String(d.id), `Display ${d.id} (${d.width}x${d.height})${d.is_main ? ' · Main' : ''}`]);
+  else if (s.mode === 'window') opts = (src.windows || []).map(w => [String(w.id), `${w.app || 'Window'} — ${w.title || w.id} (${w.width}x${w.height})`]);
+  else opts = (src.apps || []).map(a => [a.bundle_id || a.name, `${a.name}${a.bundle_id ? ` (${a.bundle_id})` : ''}`]);
+  if (!opts.length) opts = [['', s.mode === 'display' ? 'Main display (default)' : `Click Refresh Sources to list ${s.mode}s`]];
+  sel.innerHTML = opts.map(([v, lbl]) => `<option value="${esc(v)}">${esc(lbl)}</option>`).join('');
+  if (opts.some(([v]) => v === String(s.targetId))) sel.value = String(s.targetId);
+  else s.targetId = sel.value = opts[0][0];
+}
+
+function render() {
+  pillSet($('#mode-pills'), [['display', 'Display'], ['window', 'Window'], ['app', 'App']], s.mode, k => { s.mode = k; s.targetId = ''; save(); });
+  pillSet($('#fps-pills'), [[30, '30 fps'], [60, '60 fps'], [120, '120 fps']], s.fps, k => { s.fps = +k; save(); });
+  pillSet($('#scale-pills'), [[1, '1x Standard'], [2, '2x Retina']], s.scale, k => { s.scale = +k; save(); });
+  pillSet($('#codec-pills'), [['h264', 'H.264'], ['hevc', 'HEVC']], s.codec, k => { s.codec = k; save(); });
+  renderTargets();
+  $('#duration').value = s.duration || 0;
+  $('#system_audio').checked = !!s.systemAudio;
+  $('#mic').checked = !!s.mic;
+  $('#cursor').checked = s.cursor !== false;
+  $('#cmd').textContent = buildCmd();
+  const btn = $('#toggle-rec'), badge = $('#status-badge');
+  btn.textContent = s.recording ? 'Stop Recording' : 'Start Recording';
+  btn.className = s.recording ? 'rec' : 'primary';
+  badge.textContent = s.recording ? 'Recording…' : 'Ready';
+  badge.className = 'badge ' + (s.recording ? 'live' : 'ok');
+
+  $('#preview-card').hidden = !s.preview;
+  if (s.preview) {
+    const src = `/api/files/${s.preview}`;
+    if ($('#player').dataset.src !== src) { $('#player').dataset.src = src; $('#player').src = src; }
+  }
+  const recs = s.recordings || [];
+  $('#list-card').hidden = !recs.length;
+  $('#recordings').innerHTML = recs.map(r => `<div class="rec-item"><div><b>${esc(r.name || r.path || 'Recording')}</b><br><small>${r.duration_sec ? `${r.duration_sec}s` : ''}${r.system_audio ? ' · System Audio' : ''}${r.mic ? ' · Mic' : ''}</small></div><div class="gap">${r.file ? `<button type="button" data-play="${esc(r.file)}">Preview</button>` : ''}<button type="button" data-trim="${esc(r.file || r.path)}">Trim</button></div></div>`).join('');
+  $('#recordings').querySelectorAll('[data-play]').forEach(b => b.onclick = () => { s.preview = b.dataset.play; render(); });
+  $('#recordings').querySelectorAll('[data-trim]').forEach(b => b.onclick = () => runAction({ kind: 'open_in_trim_studio', target: b.dataset.trim }, 'Opening in Media Trim Studio…'));
+}
+
+$('#target').onchange = e => { s.targetId = e.target.value; save(); };
+$('#duration').onchange = e => { s.duration = Math.max(0, +e.target.value || 0); save(); };
+$('#system_audio').onchange = e => { s.systemAudio = e.target.checked; save(); };
+$('#mic').onchange = e => { s.mic = e.target.checked; save(); };
+$('#cursor').onchange = e => { s.cursor = e.target.checked; save(); };
+$('#refresh-sources').onclick = () => runAction({ kind: 'list_sources', bin: s.bin }, 'Refreshing displays, windows, and apps…');
+$('#check-perm').onclick = () => runAction({ kind: 'check_permissions', mic: !!s.mic, bin: s.bin }, 'Checking Screen Recording & Microphone permissions…');
+$('#setup-cli').onclick = () => runAction({ kind: 'setup_cli', repo: 'https://github.com/agenticaiuw/hive-addons/tree/main/addons/mac-screen-recorder-audio' }, 'Installing & building hive-record CLI…');
+$('#copy-cmd').onclick = async () => { try { await navigator.clipboard.writeText(buildCmd()); note('Copied CLI command.'); } catch { note('Copy the command from the box above.'); } };
+$('#toggle-rec').onclick = () => {
+  const next = !s.recording; s.recording = next;
+  runAction({ kind: next ? 'start_recording' : 'stop_recording', engine: 'hive-record', cmd: buildCmd(), settings: { mode: s.mode, targetId: s.targetId, duration: +s.duration || 0, systemAudio: !!s.systemAudio, mic: !!s.mic, cursor: !!s.cursor, fps: +s.fps, scale: +s.scale, codec: s.codec } }, next ? 'Starting ScreenCaptureKit recording…' : 'Stopping and saving recording…');
+  render();
+};
+$('#trim-latest').onclick = () => runAction({ kind: 'open_in_trim_studio', file: s.preview }, 'Opening latest recording in Media Trim Studio…');
+render();
+</script>
+</html>

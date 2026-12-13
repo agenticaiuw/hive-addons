@@ -1,0 +1,87 @@
+{
+  "addons": [
+    {
+      "slug": "mac-screen-recorder-audio",
+      "title": "Mac Screen Recorder (System Audio)",
+      "description": "Record any macOS display, window, or app with native ScreenCaptureKit system audio and optional microphone \u2014 zero virtual audio drivers.",
+      "kind": "addon",
+      "category": "capture",
+      "tags": [
+        "screen-recording",
+        "audio",
+        "system-audio",
+        "macos",
+        "screencapturekit",
+        "video",
+        "swift"
+      ],
+      "oss_engines": [
+        "screencapturekit",
+        "swift",
+        "avfoundation"
+      ],
+      "votes": 0,
+      "author": "Agentic AI UW",
+      "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/mac-screen-recorder-audio",
+      "tweakable": true,
+      "url": "addons/mac-screen-recorder-audio.hive-addon.json",
+      "sha256": "b9c81e3b88d3ca03fe686dbf931a020bfe9f7af7ebe3c56111ae27095130d9a5"
+    },
+    {
+      "slug": "parakeet-voice",
+      "title": "NVIDIA Parakeet TDT 0.6B v3 (Local Voice)",
+      "description": "On-device INT8 ONNX speech-to-text (~640 MB via sherpa-onnx, 25 languages) for composer, fn+Shift bar, mobile, and fn-key dictation.",
+      "kind": "addon",
+      "category": "voice",
+      "tags": [
+        "voice",
+        "dictation",
+        "stt",
+        "speech-to-text",
+        "parakeet",
+        "sherpa-onnx",
+        "offline",
+        "local"
+      ],
+      "oss_engines": [
+        "sherpa-onnx",
+        "parakeet-tdt-0.6b-v3-int8"
+      ],
+      "votes": 0,
+      "author": "Agentic AI UW",
+      "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/parakeet-voice",
+      "tweakable": true,
+      "url": "addons/parakeet-voice.hive-addon.json",
+      "sha256": "cc990ab1471045c679341e378bd1ad97b3818c14a89bfac07483cdeacb8e7057"
+    },
+    {
+      "slug": "media-trim-studio",
+      "title": "Media Trim Studio",
+      "description": "Trim, split, reorder, crop, mute, and adjust video or audio clips on an interactive timeline. Your agent re-runs ffmpeg on every tweak.",
+      "kind": "interface",
+      "category": "video",
+      "tags": [
+        "video",
+        "audio",
+        "media",
+        "trim",
+        "timeline",
+        "clips",
+        "crop",
+        "transitions",
+        "effects",
+        "ffmpeg"
+      ],
+      "oss_engines": [
+        "ffmpeg",
+        "ffprobe"
+      ],
+      "votes": 0,
+      "author": "Agentic AI UW",
+      "repo_url": "https://github.com/agenticaiuw/hive-addons/blob/main/interfaces/media-trim-studio.html",
+      "tweakable": true,
+      "url": "interfaces/media-trim-studio.html",
+      "sha256": "71608da13e0b1204fd86ba7112c07b07602ace9c85fd4c9e5c7ff07598fb77d0"
+    }
+  ]
+}
