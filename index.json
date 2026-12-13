@@ -82,6 +82,31 @@
       "tweakable": true,
       "url": "interfaces/media-trim-studio.html",
       "sha256": "71608da13e0b1204fd86ba7112c07b07602ace9c85fd4c9e5c7ff07598fb77d0"
+    },
+    {
+      "slug": "web-highlighter",
+      "title": "Web Highlighter (On-Page Highlights)",
+      "description": "Select text on any site for a floating Highlight & Save pill with persistent W3C text-quote highlights synced to Idea Space \u2014 zero site-specific hardcoding.",
+      "kind": "addon",
+      "category": "capture",
+      "tags": [
+        "highlight",
+        "clipper",
+        "idea-space",
+        "notes",
+        "browser",
+        "web-annotation"
+      ],
+      "oss_engines": [
+        "w3c-web-annotation",
+        "shadow-dom"
+      ],
+      "votes": 0,
+      "author": "Agentic AI UW",
+      "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/web-highlighter",
+      "tweakable": true,
+      "url": "addons/web-highlighter.hive-addon.json",
+      "sha256": "f9a01d4c98546d8b100236e50d27e3dad2b86fb819938987885256e30c19e9b0"
     }
   ]
 }

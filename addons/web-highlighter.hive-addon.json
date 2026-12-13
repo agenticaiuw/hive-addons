@@ -1,0 +1,39 @@
+{
+  "format": "hive-addon-v1",
+  "permissions": [
+    "browser"
+  ],
+  "size_mb": 1,
+  "app": {
+    "slug": "web-highlighter",
+    "title": "Web Highlighter (On-Page Highlights)",
+    "description": "Select text on any site for a floating Highlight & Save pill with persistent W3C text-quote highlights synced to Idea Space \u2014 zero site-specific hardcoding.",
+    "kind": "addon",
+    "category": "capture",
+    "tags": [
+      "highlight",
+      "clipper",
+      "idea-space",
+      "notes",
+      "browser",
+      "web-annotation"
+    ],
+    "oss_engines": [
+      "w3c-web-annotation",
+      "shadow-dom"
+    ],
+    "votes": 0,
+    "author": "Agentic AI UW",
+    "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/web-highlighter",
+    "tweakable": true,
+    "html": "<!doctype html>\n<html lang=\"en\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Web Highlighter \u00b7 Hive Add-on</title>\n<style>\n:root{color-scheme:dark;--bg:#14110f;--surface:#1c1916;--line:#2d2924;--fg:#f6f1e6;--muted:#b5ada0;--honey:#f0b43a;--ink:#14110f}\nbody{margin:0 auto;padding:24px;background:var(--bg);color:var(--fg);font:14px/1.55 Inter,system-ui,sans-serif;max-width:640px}\n.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}\nbutton{background:var(--honey);color:var(--ink);border:0;border-radius:999px;padding:8px 16px;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}\np{color:var(--muted)}\n</style>\n<h2>Web Highlighter for Idea Space</h2>\n<p>Select any text on any website to show a floating warm-honey <b>Highlight &amp; Save</b> pill. Highlights persist visually across revisits using W3C text-quote anchors (zero site-specific selectors) and save straight into Idea Space.</p>\n<div class=\"card\"><p>Installed as a global browser Meta-extension rule \u2014 toggle or remove anytime under <b>Rules \u2192 Meta-extension</b>.</p></div>\n</html>\n"
+  },
+  "rules": [
+    {
+      "text": "Web Highlighter: floating Highlight & Save pill and persistent warm-honey highlights on any site",
+      "scope": "site:*",
+      "code": "{\"js\": \"(() => {\\n  if (globalThis.__hiveHighlighter) return;\\n  globalThis.__hiveHighlighter = true;\\n  const KEY = 'hive-highlights:' + location.origin + location.pathname;\\n  const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } };\\n  const save = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-100))); } catch {} };\\n  const applyAnchor = (a) => {\\n    if (!a?.exact || document.querySelector(`mark[data-hive-hl=\\\"${CSS.escape(a.id)}\\\"]`)) return;\\n    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);\\n    let node;\\n    while ((node = w.nextNode())) {\\n      const txt = node.nodeValue || '', idx = txt.indexOf(a.exact);\\n      if (idx < 0 || node.parentElement?.closest('script,style,textarea,input,mark[data-hive-hl]')) continue;\\n      if (a.prefix && !txt.slice(0, idx).endsWith(a.prefix.slice(-8)) && idx > 0) continue;\\n      const r = document.createRange();\\n      r.setStart(node, idx); r.setEnd(node, idx + a.exact.length);\\n      const m = document.createElement('mark');\\n      m.dataset.hiveHl = a.id;\\n      m.style.cssText = 'background:rgba(240,180,58,.32);color:inherit;border-bottom:1.5px solid #f0b43a;border-radius:2px;cursor:pointer;padding:0 1px';\\n      m.title = 'Hive highlight (click to remove)';\\n      m.onclick = (e) => { e.stopPropagation(); const p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); m.remove(); save(load().filter((x) => x.id !== a.id)); };\\n      try { r.surroundContents(m); return; } catch {}\\n    }\\n  };\\n  load().forEach(applyAnchor);\\n  const host = document.createElement('div');\\n  host.style.cssText = 'position:fixed;z-index:2147483647;display:none';\\n  const rootEl = host.attachShadow({ mode: 'open' });\\n  rootEl.innerHTML = '<button style=\\\"background:#1c1916;color:#f6f1e6;border:1px solid #48413a;border-radius:999px;padding:6px 12px;font:600 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.45)\\\">Highlight & Save</button>';\\n  const btn = rootEl.querySelector('button');\\n  document.documentElement.appendChild(host);\\n  let curRange = null, curText = '';\\n  const hide = () => { host.style.display = 'none'; curRange = null; curText = ''; };\\n  document.addEventListener('mouseup', () => setTimeout(() => {\\n    const sel = window.getSelection();\\n    const t = String(sel || '').trim();\\n    if (!t || t.length < 3 || !sel.rangeCount) return hide();\\n    const r = sel.getRangeAt(0);\\n    if (r.commonAncestorContainer?.parentElement?.closest?.('input,textarea,[contenteditable]')) return hide();\\n    const rect = r.getBoundingClientRect();\\n    if (!rect.width && !rect.height) return hide();\\n    curRange = r.cloneRange(); curText = t;\\n    host.style.left = Math.max(8, Math.min(innerWidth - 150, rect.left + rect.width / 2 - 65)) + 'px';\\n    host.style.top = Math.max(8, rect.top - 38) + 'px';\\n    host.style.display = 'block';\\n  }, 10));\\n  document.addEventListener('mousedown', (e) => { if (!host.contains(e.target)) hide(); });\\n  btn.onclick = async () => {\\n    if (!curText || !curRange) return;\\n    const id = 'hl-' + Date.now().toString(36);\\n    const parentTxt = curRange.startContainer.nodeValue || '';\\n    const anchor = { id, exact: curText, prefix: parentTxt.slice(Math.max(0, curRange.startOffset - 16), curRange.startOffset), url: location.href, title: document.title };\\n    save([...load(), anchor]);\\n    applyAnchor(anchor);\\n    window.getSelection()?.removeAllRanges();\\n    hide();\\n    try {\\n      await fetch('http://127.0.0.1:8790/api/objects', {\\n        method: 'POST',\\n        headers: { 'content-type': 'application/json' },\\n        body: JSON.stringify({ kind: 'note', status: 'open', title: curText.slice(0, 120), data: { text: `${curText}\\\\n${location.href}`, url: location.href, quote: curText, clip_kind: 'highlight', saved_at: Date.now() } }),\\n      });\\n    } catch {}\\n  };\\n})();\"}"
+    }
+  ],
+  "sha256": "62cb0b9116828a899c4a05b571cd3c8b79b0d6b40567419b2851cb1d958c3466"
+}
