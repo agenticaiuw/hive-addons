@@ -25,34 +25,13 @@
       "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/mac-screen-recorder-audio",
       "tweakable": true,
       "url": "addons/mac-screen-recorder-audio.hive-addon.json",
-      "sha256": "b9c81e3b88d3ca03fe686dbf931a020bfe9f7af7ebe3c56111ae27095130d9a5"
-    },
-    {
-      "slug": "parakeet-voice",
-      "title": "NVIDIA Parakeet TDT 0.6B v3 (Local Voice)",
-      "description": "On-device INT8 ONNX speech-to-text (~640 MB via sherpa-onnx, 25 languages) for composer, fn+Shift bar, mobile, and fn-key dictation.",
-      "kind": "addon",
-      "category": "voice",
-      "tags": [
-        "voice",
-        "dictation",
-        "stt",
-        "speech-to-text",
-        "parakeet",
-        "sherpa-onnx",
-        "offline",
-        "local"
-      ],
-      "oss_engines": [
-        "sherpa-onnx",
-        "parakeet-tdt-0.6b-v3-int8"
-      ],
-      "votes": 0,
-      "author": "Agentic AI UW",
-      "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/parakeet-voice",
-      "tweakable": true,
-      "url": "addons/parakeet-voice.hive-addon.json",
-      "sha256": "cc990ab1471045c679341e378bd1ad97b3818c14a89bfac07483cdeacb8e7057"
+      "sha256": "b9c81e3b88d3ca03fe686dbf931a020bfe9f7af7ebe3c56111ae27095130d9a5",
+      "preview_url": "https://agenticaiuw.github.io/hive-addons/previews/mac-screen-recorder-audio.png",
+      "how_to_use": [
+        "Open it from Installed apps (or ask any Hive agent to record your screen with system audio).",
+        "Choose an entire display, window, or app and toggle System Audio + Microphone.",
+        "Click Record \u2014 saves an MP4 with native macOS system audio and zero virtual drivers."
+      ]
     },
     {
       "slug": "media-trim-studio",
@@ -81,7 +60,13 @@
       "repo_url": "https://github.com/agenticaiuw/hive-addons/blob/main/interfaces/media-trim-studio.html",
       "tweakable": true,
       "url": "interfaces/media-trim-studio.html",
-      "sha256": "71608da13e0b1204fd86ba7112c07b07602ace9c85fd4c9e5c7ff07598fb77d0"
+      "sha256": "71608da13e0b1204fd86ba7112c07b07602ace9c85fd4c9e5c7ff07598fb77d0",
+      "preview_url": "https://agenticaiuw.github.io/hive-addons/previews/media-trim-studio.png",
+      "how_to_use": [
+        "Ask any Hive agent to trim, split, crop, or combine a video/audio file \u2014 Media Trim Studio opens automatically in that task Workspace.",
+        "Drag clips to reorder, slide the amber trim handles, or switch aspect ratio & mute directly.",
+        "Every edit triggers ffmpeg through your agent and refreshes the live preview."
+      ]
     },
     {
       "slug": "web-highlighter",
@@ -106,7 +91,13 @@
       "repo_url": "https://github.com/agenticaiuw/hive-addons/tree/main/addons/web-highlighter",
       "tweakable": true,
       "url": "addons/web-highlighter.hive-addon.json",
-      "sha256": "f9a01d4c98546d8b100236e50d27e3dad2b86fb819938987885256e30c19e9b0"
+      "sha256": "f9a01d4c98546d8b100236e50d27e3dad2b86fb819938987885256e30c19e9b0",
+      "preview_url": "https://agenticaiuw.github.io/hive-addons/previews/web-highlighter.png",
+      "how_to_use": [
+        "Install once \u2014 activates automatically inside the Hive Safari or Chrome extension on every website.",
+        "Select any text on a webpage and click the floating Highlight & Save pill.",
+        "Highlights persist when you revisit the page and sync straight into Hive Ideas."
+      ]
     }
   ]
 }
